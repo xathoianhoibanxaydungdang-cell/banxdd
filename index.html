@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ban XDĐ</title>
+<meta name="theme-color" content="#b3121b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ban XDĐ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#b3121b;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1a19}
+#top{height:env(safe-area-inset-top);background:#b3121b}
+#f{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top);width:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#f6f4f1}
+#bar{position:fixed;left:10px;right:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;background:#fff;border:2px solid #e8b100;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:none}
+#bar p{margin:0 0 8px;font-size:15px}#bar .r{display:flex;gap:8px;flex-wrap:wrap}
+#bar button{min-height:44px;border-radius:10px;border:1px solid #ccc;background:#fff;padding:8px 14px;font:inherit;cursor:pointer}
+#bar button.pri{background:#b3121b;border-color:#b3121b;color:#fff;font-weight:600}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:#f6f4f1;text-align:center}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<iframe id="f" title="Điều hành Ban Xây dựng Đảng" allow="clipboard-write; web-share"></iframe>
+<div id="bar" role="dialog" aria-live="polite"><p id="bt"></p><div class="r"><button class="pri" id="bon">Bật thông báo</button><button id="boff">Để sau</button></div></div>
+<div id="msg"><div><h2>Chưa cấu hình</h2><p>Trưởng ban mở tệp <b>config.js</b>, dán đường dẫn app Google (kết thúc bằng /exec) rồi lưu.</p></div></div>
+<script src="config.js"></script>
+<script>
+{
+const URL0 = self.BXD_APP_URL || "", $ = s => document.querySelector(s);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let tok = "", ten = "", reg = null;
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("bxd-vo", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function put(k, v) { try { const d = await idb(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) {} }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { return ""; } }
+function setBadge(n) { try { if (navigator.setAppBadge) { (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } } catch (e) {} }
+function b64(s) { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+function show(text, on) { $("#bt").innerHTML = text; $("#bon").style.display = on ? "" : "none"; $("#bar").style.display = "block"; }
+function hide() { $("#bar").style.display = "none"; }
+async function sendSub(sub) {
+  if (!tok) return false;
+  const r = await fetch(URL0 + "?api=sub&tok=" + encodeURIComponent(tok) + "&sub=" + encodeURIComponent(JSON.stringify(sub)), { cache: "no-store" });
+  const j = await r.json(); if (j.err) throw new Error(j.err);
+  ls("bxd_sub_ok", tok + "|" + sub.endpoint); return true;
+}
+async function check() {
+  if (!standalone) {
+    if (ls("bxd_hint") !== "1") show(ios ? "Để có <b>số đỏ trên biểu tượng</b> và thông báo: bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) ở thanh Safari, chọn <b>Thêm vào MH chính</b>, rồi mở app từ biểu tượng mới." : "Để có thông báo và biểu tượng app: bấm menu ⋮ của trình duyệt, chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>, rồi mở app từ biểu tượng.", false);
+    return;
+  }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { if (ls("bxd_hint") !== "1") show("Máy này chưa hỗ trợ thông báo cho app cài từ trình duyệt (iPhone cần iOS 16.4 trở lên). App vẫn dùng bình thường.", false); return; }
+  if (Notification.permission === "denied") { if (ls("bxd_hint") !== "1") show("Thông báo đang bị chặn. Vào <b>Cài đặt</b> của điện thoại, mục <b>Thông báo</b>, chọn <b>Ban XDĐ</b>, bật <b>Cho phép thông báo</b>.", false); return; }
+  if (!tok) return; // chờ đăng nhập trong app
+  const sub = reg && await reg.pushManager.getSubscription();
+  if (Notification.permission === "granted" && sub) { if (ls("bxd_sub_ok") !== tok + "|" + sub.endpoint) sendSub(sub.toJSON()).catch(() => {}); hide(); return; }
+  if (ls("bxd_later") === new Date().toDateString()) return;
+  show("Đ/c " + ten + ": bật thông báo để điện thoại báo ngay và hiện <b>số đỏ trên biểu tượng app</b> khi có việc mới giao, thông báo mới.", true);
+}
+async function enable() {
+  try {
+    const p = await Notification.requestPermission();
+    if (p !== "granted") { show("Đồng chí chưa cho phép thông báo. Có thể bật lại trong Cài đặt của điện thoại.", false); return; }
+    reg = reg || await navigator.serviceWorker.ready;
+    const k = await (await fetch(URL0 + "?api=vapid", { cache: "no-store" })).json();
+    if (!k.key) throw new Error(k.err || "Máy chủ chưa có khóa thông báo. Trưởng ban cần cập nhật Code.gs mới.");
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k.key) });
+    await sendSub(sub.toJSON());
+    show("✓ Đã bật thông báo. Khi có việc mới, thông báo mới, điện thoại sẽ báo và hiện số đỏ trên biểu tượng.", false); setTimeout(hide, 4000);
+  } catch (e) { show("Chưa bật được thông báo: " + String(e && e.message || e).replace(/</g, "&lt;"), true); }
+}
+$("#bon").addEventListener("click", enable);
+$("#boff").addEventListener("click", () => { ls("bxd_later", new Date().toDateString()); ls("bxd_hint", "1"); hide(); });
+addEventListener("message", e => {
+  if (!/^https:\/\/[a-z0-9.\-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
+  const d = e.data; if (!d || d.bxd !== 1) return;
+  setBadge(+d.n || 0);
+  if (d.tok && d.tok !== tok) { tok = d.tok; ten = d.ten || ""; put("tok", tok); check(); }
+  if (!d.tok && tok && !d.ten) { tok = ""; put("tok", ""); }
+});
+if (!URL0 || /DAN_MA_TRIEN_KHAI/.test(URL0)) { $("#msg").style.display = "flex"; }
+else {
+  $("#f").src = URL0;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { reg = r; check(); }).catch(() => check()); else check();
+}
+}
+</script>
+</body>
+</html>
