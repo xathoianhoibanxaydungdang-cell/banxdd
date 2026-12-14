@@ -8,14 +8,14 @@ async function badge(n) { try { if (self.navigator.setAppBadge) { if (n > 0) awa
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => e.waitUntil((async () => {
-  let n = null, v = 0, b = 0, ten = "";
+  let n = null, v = 0, b = 0, ten = "", m = "";
   try {
     const tok = await get("tok");
-    if (tok) { const r = await fetch(self.BXD_APP_URL + "?api=dem&tok=" + encodeURIComponent(tok), { cache: "no-store" }); const j = await r.json(); if (!j.err) { n = j.n; v = j.v; b = j.b; ten = j.ten || ""; } }
+    if (tok) { const r = await fetch(self.BXD_APP_URL + "?api=dem&tok=" + encodeURIComponent(tok), { cache: "no-store" }); const j = await r.json(); if (!j.err) { n = j.n; v = j.v; b = j.b; ten = j.ten || ""; m = j.m || ""; } }
   } catch (x) {}
   if (n === null) { const c = +(await get("n").catch(() => 0)) || 0; n = c + 1; v = 0; b = 0; await badge(n); n = null; await put("n", c + 1); }
   else { await badge(n); await put("n", n); }
-  const body = n === null ? "Có việc mới giao hoặc thông báo mới. Đề nghị đồng chí mở app để xem."
+  const body = m && n ? m : n === null ? "Có việc mới giao hoặc thông báo mới. Đề nghị đồng chí mở app để xem."
     : n === 0 ? "Đồng chí đã xem hết việc mới và thông báo."
     : "Đ/c " + ten + " có " + [v ? v + " việc mới chưa phản hồi" : "", b ? b + " thông báo chưa xem" : ""].filter(Boolean).join(", ") + ". Đề nghị mở app để thực hiện.";
   await self.registration.showNotification("Ban Xây dựng Đảng", { body, tag: "bxd", renotify: true, icon: "icon-192.png", badge: "icon-192.png", data: { url: self.registration.scope } });
