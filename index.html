@@ -79,7 +79,7 @@ $("#boff").addEventListener("click", () => { ls("bxd_later", new Date().toDateSt
 addEventListener("message", e => {
   if (!/^https:\/\/[a-z0-9.\-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
   const d = e.data; if (!d || d.bxd !== 1) return;
-  setBadge(+d.n || 0);
+  setBadge(+d.n || 0); put("n", +d.n || 0);
   if (d.tok && d.tok !== tok) { tok = d.tok; ten = d.ten || ""; put("tok", tok); check(); }
   if (!d.tok && tok && !d.ten) { tok = ""; put("tok", ""); }
 });
