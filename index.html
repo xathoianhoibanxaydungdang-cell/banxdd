@@ -78,7 +78,9 @@ $("#bon").addEventListener("click", enable);
 $("#boff").addEventListener("click", () => { ls("bxd_later", new Date().toDateString()); ls("bxd_hint", "1"); hide(); });
 addEventListener("message", e => {
   if (!/^https:\/\/[a-z0-9.\-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
-  const d = e.data; if (!d || d.bxd !== 1) return;
+  const d = e.data;
+  if (d && d.bxdNho === 1) { const k = /^[a-f0-9]{40,80}$/.test(d.k || "") ? d.k : ""; ls("bxd_k", k); if (k && d.u) ls("bxd_u", d.u); return; }
+  if (!d || d.bxd !== 1) return;
   setBadge(+d.n || 0); put("n", +d.n || 0); document.title = (+d.n > 0 ? "(" + (+d.n) + ") " : "") + "Ban XDĐ";
   if (d.tok && d.tok !== tok) { tok = d.tok; ten = d.ten || ""; put("tok", tok); check(); }
   if (!d.tok && tok && !d.ten) { tok = ""; put("tok", ""); }
@@ -89,7 +91,11 @@ else {
   let u = (new URLSearchParams(location.search).get("u") || "").toLowerCase().replace(/[^a-z]/g, "");
   if (u) ls("bxd_u", u); else u = ls("bxd_u");
   if (u) { const m = document.querySelector('link[rel="manifest"]'); if (m) m.href = "manifest-" + u + ".webmanifest"; }
-  $("#f").src = URL0 + (u ? "?u=" + encodeURIComponent(u) : "");
+  /* Máy đã đăng nhập đúng một lần: trang vỏ giữ mã nhớ máy, mở app là vào thẳng, không nhập lại mã PIN */
+  const k = ls("bxd_k"), q = [];
+  if (u) q.push("u=" + encodeURIComponent(u));
+  if (/^[a-f0-9]{40,80}$/.test(k)) q.push("k=" + k);
+  $("#f").src = URL0 + (q.length ? "?" + q.join("&") : "");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { reg = r; check(); }).catch(() => check()); else check();
 }
 }
