@@ -85,7 +85,11 @@ addEventListener("message", e => {
 });
 if (!URL0 || /DAN_MA_TRIEN_KHAI/.test(URL0)) { $("#msg").style.display = "flex"; }
 else {
-  $("#f").src = URL0;
+  /* Đường dẫn riêng ?u=...: ghi nhớ trên máy, chuyển cho app để màn đăng nhập chỉ hiện đúng một người */
+  let u = (new URLSearchParams(location.search).get("u") || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (u) ls("bxd_u", u); else u = ls("bxd_u");
+  if (u) { const m = document.querySelector('link[rel="manifest"]'); if (m) m.href = "manifest-" + u + ".webmanifest"; }
+  $("#f").src = URL0 + (u ? "?u=" + encodeURIComponent(u) : "");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { reg = r; check(); }).catch(() => check()); else check();
 }
 }
